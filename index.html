@@ -8,7 +8,7 @@
         body {
             text-align: center;
             font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-            max-width: 500px;
+            max-width: 800px;
             margin: 200px auto;
             background-color: #f8fafc;
             color: #1e293b
@@ -19,7 +19,13 @@
             cursor: pointer;
             border-radius: 12px;
         }
-        #clicker:active {
+        #timer {
+            padding: 5px 10px;
+            font-size: 20px;
+            cursor: pointer;
+            border-radius: 12px;
+        }
+        #clicker:active, #timer:active {
             transform: scale(0.95);
         }
         #sleep {
@@ -27,56 +33,216 @@
             margin: 24px auto;
             width: 80%;
         }
+        .card {
+            background: white;
+            padding: 24px;
+            margin: 24px auto;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .hidden {
+            display: none;
+        }
     </style>
 </head>
 <body>
     <h1>How long would it take YOU to count to a billion</h1>
-    <button id="clicker">Click me!</button>
-    <input id="sleep" type="range" min="0" max="20" value="0">
-    <p id="sleepText">Current sleep you're getting: 0 hours</p>
-    <p id="time">Currently waiting for click test first</p>
+
+    <div id="step1" class="card">
+        <button id="clicker">Click me!</button>
+        <p id="time">Currently waiting for click test first</p>
+    </div>
+
+    <div id="step2" class="card hidden">
+        <h2 id="food">Right now, you would finish in __ years...</h2>
+        <p>The only thing is, thats not counting everything your body needs. First of all, lets add the time you spend eating. On average, most people spend about an hour a day on average eating food. Lets add that to your time.</p>
+        <p id="foodTime">Your total years now is: __</p>
+        <button onclick="unlock('step3')">See how sleep affects the total</button>
+    </div>
+
+    <div id="step3" class="card hidden">
+        <h2 id="sleepTitle">Now you're at __ years...</h2>
+        <p>Now that we have the amount of time that you've spent eating, you can see how that's gonna affect you... Now lets add sleep! On average, most healthy human beings (not you crazy people who sleep at 5 and wake up at 7!) sleep for about 8 hours... now lets add that to the time. Move the slider to add that in!</p>
+        <input id="sleep" type="range" min="0" max="20" value="0">
+        <p id="sleepText">Current sleep you're getting: 0 hours</p>
+        <button onclick="unlock('step4')">Add your sleep</button>
+    </div>
+
+    <div id="step4" class="card hidden">
+        <h2 id="countingTitle">Now your final is __ years</h2>
+        <p>Thats your total amount of time that its gonna take you to finish... That's also taking into consideration that you're gonna be counting at the same pace that you just clicked for. Lets see how long it takes you to actually count up.</p>
+        <button onclick="unlock('step5')">Add your speaking speed</button>
+    </div>
+
+    <div id="step5" class="card hidden">
+        <h2>Try timing yourself saying 4,789,341</h2>
+        <button id="timer">Start Timer</button>
+    </div>
+
+    <div id="step6" class="card hidden">
+        <h2 id="timeTitle">It took you: __ seconds to say that</h2>
+        <p>Thats that much more time. For EACH count. Now if we add that to our total it gives us a real and more accurate approximation on how long it would take you to count to a billion</p>
+        <button onclick="unlock('step6b')">See a real visualization</button>
+    </div>
+
+    <div id="step6b" class="card hidden">
+        <h2>How big is 1 billion for real though</h2>
+        <p>Each tiny dot below represents 1,000 numbers. That means if we were to make this the real size it would be literally 1000 TIMES bigger.</p>
+        
+        <canvas id="millionGrid" width="400" height="250" style="border: 1px solid #cbd5e1; border-radius: 8px; margin: 12px auto; display: block;"></canvas>
+        
+        <p>Drag this slider to make the grid</p>
+        <input id="billionSlider" type="range" min="1" max="1000" value="1" style="width: 80%;">
+        <p id="scaleText">This is only a thousandth of the real thing</p>
+        
+        <canvas id="billionGrid" width="400" height="250" style="border: 1px solid #cbd5e1; border-radius: 8px; margin: 12px auto; display: block;"></canvas>
+        <p id="scaleTimeText">At your speaking speed, even only 1 million takes __ days!</p>
+        
+        <button onclick="unlock('step7')">See Final Result →</button>
+    </div>
+
+    <div id="step7" class="card hidden">
+        <h1 id="final">Final Total: __ years</h1>
+        <p>Yeah. Thats crazy huh... For most people that are not insane and did that counting section like a demon, your time will be around 170-ish years. That's more than double most people's life span!! Now lets compare that to most computers nowadays just for funsies lol. Most computers able to count about 2-4 BILLION times per second. That amount of counting took us humans about 180 YEARS! Yeah... if theres a robot revolution, we are ALL COOKEEDDDDD!</p>
+    </div>
     <script>
         const clicker = document.getElementById('clicker');
         const sleepSlider = document.getElementById('sleep');
         const sleepText = document.getElementById('sleepText');
+        const foodTitle = document.getElementById('food');
+        const timerBtn = document.getElementById('timer');
 
         let clicks = 0;
         let tested = false;
         let started = false;
         let amountOfSleep = 0;
 
-        function updateTime() {
-            let speed = clicks/5;
-            let time = (24 - amountOfSleep) * 60 * 60 * 365
-            total = ((1_000_000_000 / speed) / time).toFixed(1);
-            document.getElementById('time').textContent = `It would take you ${total} years to finish!`;
+        function unlock(stepId) {
+            const el = document.getElementById(stepId);
+            el.classList.remove('hidden');
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
+
+        function updateTime() {
+            let speed = clicks / 5;
+            let time = 24 * 60 * 60 * 365;
+            let total = ((1_000_000_000 / speed) / time).toFixed(1);
+            document.getElementById('time').textContent = `It would take you ${total} years to finish!`;
+            foodTitle.textContent = `Right now, you would finish in ${total} years...`;
+
+            time = (24 - 1) * 60 * 60 * 365;
+            total = ((1_000_000_000 / speed) / time).toFixed(1);
+            document.getElementById('foodTime').textContent = `Your total years now is: ${total} years`;
+            document.getElementById('sleepTitle').textContent = `Now you're at ${total} years...`;
+
+            time = (24 - 1 - amountOfSleep) * 60 * 60 * 365;
+            total = ((1_000_000_000 / speed) / time).toFixed(1);
+            document.getElementById('countingTitle').textContent = `Now your final is ${total} years`;
+        }
+
+        let timerRunning = false;
+        let timerStart = 0;
+        let secondsForNum = 0;
+
+        function updateSpeechTime() {
+            if (secondsForNum === 0) return;
+
+            let awakeSecondsPerYear = (24 - 1 - amountOfSleep) * 60 * 60 * 365;
+            let avgSeconds = secondsForNum * 0.85;
+            let finalYears = ((1_000_000_000 * avgSeconds) / awakeSecondsPerYear).toFixed(1);
+
+            document.getElementById('timeTitle').textContent = `It took you: ${secondsForNum.toFixed(2)} seconds to say that`;
+            document.getElementById('final').textContent = `Final Total: ${finalYears} years`;
+        }
+
+        timerBtn.addEventListener('click', () => {
+            if (!timerRunning) {
+                timerRunning = true;
+                timerStart = Date.now();
+                timerBtn.textContent = 'Stop Timer';
+            } else {
+                timerRunning = false;
+                secondsForNum = (Date.now() - timerStart) / 1000;
+                timerBtn.textContent = 'Start Timer';
+                updateSpeechTime();
+                unlock('step6');
+            }
+        });
 
         clicker.addEventListener('click', () => {
             if (tested) return;
             if (!started) {
                 started = true;
-                setTimeout(() => { 
+                setTimeout(() => {
                     tested = true;
+                    clicker.disabled = true;
+                    clicker.textContent = "Time's up!";
                     updateTime();
-                }, 5000)
+                    unlock('step2');
+                }, 5000);
             }
             clicks += 1;
             document.getElementById('time').textContent = `You're at ${clicks} clicks... keep goingggg!!!!`;
-        });
+            });
 
-        sleepSlider.addEventListener('input', (e) => {
-            amountOfSleep = e.target.value;
+            sleepSlider.addEventListener('input', (e) => {
+            amountOfSleep = Number(e.target.value);
             sleepText.textContent = `Current sleep you're getting: ${amountOfSleep} hours`;
-            if (amountOfSleep < 7) {
+            if (amountOfSleep < 7 || amountOfSleep > 15) {
                 sleepText.style.color = 'red';
-            } else if (amountOfSleep >= 7 && amountOfSleep <= 15) {
-                sleepText.style.color = 'green';
             } else {
-                sleepText.style.color = 'red';
+                sleepText.style.color = 'green';
             }
             if (tested) updateTime();
-        })
+            updateSpeechTime();
+        });
+
+        // grid
+        const mCanvas = document.getElementById('millionGrid');
+        const mCtx = mCanvas.getContext('2d');
+        mCtx.fillStyle = '#3b82f6';
+        for (let row = 0; row < 25; row++) {
+        for (let col = 0; col < 40; col++) {
+            mCtx.beginPath();
+            mCtx.arc(col * 10 + 5, row * 10 + 5, 2.5, 0, Math.PI * 2);
+            mCtx.fill();
+        }
+        }
+
+        const bCanvas = document.getElementById('billionGrid');
+        const bCtx = bCanvas.getContext('2d');
+        const billionSlider = document.getElementById('billionSlider');
+        const scaleText = document.getElementById('scaleText');
+        const scaleTimeText = document.getElementById('scaleTimeText');
+
+        function drawBillionGrid(millions) {
+        bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
+        let count = 0;
+        for (let row = 0; row < 25; row++) {
+            for (let col = 0; col < 40; col++) {
+            count++;
+            bCtx.fillStyle = count <= millions ? '#ef4444' : '#e2e8f0';
+            bCtx.fillRect(col * 10 + 1, row * 10 + 1, 8, 8);
+            }
+        }
+        let percent = (millions / 10).toFixed(1);
+        scaleText.innerHTML = `Showing: <strong>${millions} Million</strong> (${percent}% of a billion)`;
+
+        if (secondsForNum > 0) {
+            let awakeSecondsPerDay = (24 - 1 - amountOfSleep) * 3600;
+            let avgSeconds = secondsForNum * 0.85;
+            let totalDays = ((millions * 1_000_000 * avgSeconds) / awakeSecondsPerDay).toFixed(1);
+            let years = (totalDays / 365).toFixed(2);
+            scaleTimeText.textContent = `At your speaking speed, ${millions} million alone takes ${totalDays} days (${years} years)!`;
+        }
+        }
+
+        billionSlider.addEventListener('input', (e) => {
+        drawBillionGrid(Number(e.target.value));
+        });
+
+        drawBillionGrid(1);
     </script>
+
 </body>
 </html>
